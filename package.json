@@ -1,0 +1,27 @@
+{
+  "name": "lost-found-web-system",
+  "version": "2.0.0",
+  "description": "Full-Stack Lost & Found Community & Campus Management Web System (Frontend + Node.js/Express Backend + Vercel Ready)",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "nodemon server/server.js"
+  },
+  "keywords": [
+    "lost-and-found",
+    "fullstack",
+    "nodejs",
+    "express",
+    "vercel",
+    "tailwindcss"
+  ],
+  "author": "Asif",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}

@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FindIt Hub — Smart Lost & Found Community Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+              950: '#1e1b4b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 bg-mesh-radial">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="glass-nav border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-40 transition-colors duration-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer select-none group" onclick="switchView('feed')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-lg shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform duration-200">
+          <i class="fa-solid fa-compass"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white">FindIt<span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-500 dark:from-indigo-400 dark:to-cyan-400">Hub</span></span>
+            <span id="networkStatusBadge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80 font-semibold px-2.5 py-0.5 rounded-full transition-colors">
+              <span id="networkStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="networkStatusText">Live Synced</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block font-medium">Smart Campus & Community Recovery Network</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200/80 dark:border-slate-800/80">
+        <button onclick="switchView('feed')" id="nav-feed" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm transition flex items-center gap-2">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>Browse Feed</span>
+        </button>
+        <button onclick="switchView('claims')" id="nav-claims" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Verification & Claims</span>
+          <span id="navClaimsBadge" class="hidden px-1.5 py-0.2 bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 rounded-full text-[10px]">0</span>
+        </button>
+        <button onclick="switchView('admin')" id="nav-admin" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-2">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Admin Portal</span>
+        </button>
+      </nav>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button onclick="toggleDarkMode()" title="Toggle Dark/Light Mode" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 btn-press transition">
+          <i id="themeIcon" class="fa-solid fa-moon"></i>
+        </button>
+
+        <!-- Auth Logged Out State -->
+        <button id="authLoginBtn" onclick="openAuthModal('login')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i class="fa-solid fa-arrow-right-to-bracket text-indigo-500"></i>
+          <span>Sign In</span>
+        </button>
+
+        <!-- Auth Logged In State (Dropdown) -->
+        <div id="authUserMenuContainer" class="hidden relative">
+          <button onclick="toggleUserDropdown(event)" id="authUserBtn" class="flex items-center gap-2 p-1.5 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition text-xs">
+            <div id="authUserAvatar" class="w-6 h-6 rounded-lg bg-indigo-600 text-white font-bold text-[11px] flex items-center justify-center">
+              U
+            </div>
+            <span id="authUserName" class="font-bold text-slate-800 dark:text-slate-100 max-w-[100px] truncate">User</span>
+            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+          </button>
+
+          <!-- Dropdown Popover -->
+          <div id="authUserDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl py-2 z-50 text-xs modal-content-animated">
+            <div class="px-4 py-2 border-b border-slate-100 dark:border-slate-800">
+              <p id="dropdownUserFullName" class="font-bold text-slate-900 dark:text-white truncate"></p>
+              <p id="dropdownUserEmail" class="text-[11px] text-slate-400 truncate"></p>
+              <span id="dropdownUserRole" class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400"></span>
+            </div>
+            <div class="py-1">
+              <button onclick="filterMyPosts()" class="w-full px-4 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                <i class="fa-solid fa-user-tag text-indigo-500"></i> My Reported Items
+              </button>
+              <button onclick="switchView('claims')" class="w-full px-4 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                <i class="fa-solid fa-shield-halved text-emerald-500"></i> Claims & Verifications
+              </button>
+            </div>
+            <div class="pt-1 border-t border-slate-100 dark:border-slate-800">
+              <button onclick="handleLogout()" class="w-full px-4 py-2 text-left hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center gap-2 font-bold">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="openReportModal('lost')" class="hidden sm:inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800/80 font-bold px-3.5 py-2 rounded-xl text-xs btn-press transition">
+          <i class="fa-solid fa-magnifying-glass text-rose-500"></i> Report Lost
+        </button>
+
+        <button onclick="openReportModal('found')" class="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow-md shadow-indigo-600/25 btn-press transition">
+          <i class="fa-solid fa-plus"></i>
+          <span>Post Item</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Sub-navigation Bar -->
+    <div class="flex md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 justify-around py-2 px-2 text-xs font-semibold">
+      <button onclick="switchView('feed')" id="mobile-nav-feed" class="text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5 px-3 py-1 rounded-lg">
+        <i class="fa-solid fa-layer-group"></i> Feed
+      </button>
+      <button onclick="switchView('claims')" id="mobile-nav-claims" class="text-slate-600 dark:text-slate-400 flex items-center gap-1.5 px-3 py-1 rounded-lg">
+        <i class="fa-solid fa-shield-halved"></i> Claims
+      </button>
+      <button onclick="switchView('admin')" id="mobile-nav-admin" class="text-slate-600 dark:text-slate-400 flex items-center gap-1.5 px-3 py-1 rounded-lg">
+        <i class="fa-solid fa-chart-pie"></i> Admin
+      </button>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white py-12 sm:py-16 px-4 border-b border-indigo-900/40">
+    <!-- Ambient glowing accents -->
+    <div class="absolute -top-24 -left-24 w-96 h-96 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto relative z-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        
+        <div class="lg:col-span-7 text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold mb-4 backdrop-blur-md">
+            <i class="fa-solid fa-bolt text-amber-400"></i> Instant Smart Recovery Network
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4">
+            Reconnect With What <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-sky-300 to-cyan-300">Matters Most.</span>
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto lg:mx-0 mb-7 leading-relaxed font-normal">
+            Effortlessly report missing belongings, share discovered items, verify rightful ownership with anti-fraud proof matching, and keep our community connected.
+          </p>
+          
+          <div class="flex flex-wrap justify-center lg:justify-start gap-3">
+            <button onclick="openReportModal('lost')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-5 py-3 rounded-xl text-sm flex items-center gap-2.5 shadow-lg shadow-rose-600/30 btn-press transition">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <span>I Lost Something</span>
+            </button>
+            <button onclick="openReportModal('found')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-xl text-sm flex items-center gap-2.5 shadow-lg shadow-emerald-600/30 btn-press transition">
+              <i class="fa-solid fa-hand-holding-heart"></i>
+              <span>I Found Something</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Telemetry KPI Cards (Interactive, Modern & High-Detail) -->
+        <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          
+          <!-- Card 1: Active Lost -->
+          <div onclick="filterFromKpi('lost')" class="cursor-pointer group bg-gradient-to-br from-white/10 to-white/5 dark:from-slate-900/80 dark:to-slate-900/40 backdrop-blur-xl border border-white/20 dark:border-slate-800 rounded-2xl p-4 sm:p-5 hover:border-rose-500/50 hover:shadow-xl hover:shadow-rose-500/10 hover:-translate-y-0.5 transition-all duration-200 select-none relative overflow-hidden" title="Click to filter Active Lost items">
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-200">Active Lost</span>
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse"></span> Open
+                </span>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-rose-400 text-sm shadow-sm group-hover:scale-110 transition-transform">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+            </div>
+            <div id="statLost" class="text-3xl sm:text-4xl font-black text-white tracking-tight">0</div>
+            <div class="text-[11px] text-slate-300/80 mt-1.5 flex items-center justify-between">
+              <span class="flex items-center gap-1"><i class="fa-solid fa-crosshairs text-rose-400 text-[10px]"></i> Awaiting discovery</span>
+              <span class="text-[10px] text-rose-300 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">Filter <i class="fa-solid fa-arrow-right text-[8px]"></i></span>
+            </div>
+            <!-- Progress Mini-Bar -->
+            <div class="w-full bg-white/10 dark:bg-slate-800 rounded-full h-1 mt-2.5 overflow-hidden">
+              <div id="meterLost" class="bg-gradient-to-r from-rose-500 to-amber-500 h-1 rounded-full transition-all duration-500" style="width: 50%"></div>
+            </div>
+          </div>
+
+          <!-- Card 2: Found Items -->
+          <div onclick="filterFromKpi('found')" class="cursor-pointer group bg-gradient-to-br from-white/10 to-white/5 dark:from-slate-900/80 dark:to-slate-900/40 backdrop-blur-xl border border-white/20 dark:border-slate-800 rounded-2xl p-4 sm:p-5 hover:border-emerald-500/50 hover:shadow-xl hover:shadow-emerald-500/10 hover:-translate-y-0.5 transition-all duration-200 select-none relative overflow-hidden" title="Click to filter Found Items">
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-200">Found Items</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  Safekeeping
+                </span>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-sm shadow-sm group-hover:scale-110 transition-transform">
+                <i class="fa-solid fa-box-open"></i>
+              </div>
+            </div>
+            <div id="statFound" class="text-3xl sm:text-4xl font-black text-white tracking-tight">0</div>
+            <div class="text-[11px] text-slate-300/80 mt-1.5 flex items-center justify-between">
+              <span class="flex items-center gap-1"><i class="fa-solid fa-clock-rotate-left text-emerald-400 text-[10px]"></i> Ready for claim</span>
+              <span class="text-[10px] text-emerald-300 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">Filter <i class="fa-solid fa-arrow-right text-[8px]"></i></span>
+            </div>
+            <!-- Progress Mini-Bar -->
+            <div class="w-full bg-white/10 dark:bg-slate-800 rounded-full h-1 mt-2.5 overflow-hidden">
+              <div id="meterFound" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-1 rounded-full transition-all duration-500" style="width: 38%"></div>
+            </div>
+          </div>
+
+          <!-- Card 3: Reunited -->
+          <div onclick="filterFromKpi('resolved')" class="cursor-pointer group bg-gradient-to-br from-white/10 to-white/5 dark:from-slate-900/80 dark:to-slate-900/40 backdrop-blur-xl border border-white/20 dark:border-slate-800 rounded-2xl p-4 sm:p-5 hover:border-amber-500/50 hover:shadow-xl hover:shadow-amber-500/10 hover:-translate-y-0.5 transition-all duration-200 select-none relative overflow-hidden" title="Click to filter Reunited items">
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-200">Reunited</span>
+                <span id="rateResolvedBadge" class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  Success
+                </span>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 text-sm shadow-sm group-hover:scale-110 transition-transform">
+                <i class="fa-solid fa-circle-check"></i>
+              </div>
+            </div>
+            <div id="statResolved" class="text-3xl sm:text-4xl font-black text-white tracking-tight">0</div>
+            <div class="text-[11px] text-slate-300/80 mt-1.5 flex items-center justify-between">
+              <span class="flex items-center gap-1"><i class="fa-solid fa-handshake text-amber-300 text-[10px]"></i> Returned safely</span>
+              <span id="rateResolved" class="text-[10px] text-amber-300 font-mono font-bold">12% Rate</span>
+            </div>
+            <!-- Progress Mini-Bar -->
+            <div class="w-full bg-white/10 dark:bg-slate-800 rounded-full h-1 mt-2.5 overflow-hidden">
+              <div id="meterResolved" class="bg-gradient-to-r from-amber-400 to-orange-400 h-1 rounded-full transition-all duration-500" style="width: 12%"></div>
+            </div>
+          </div>
+
+          <!-- Card 4: Total Claims -->
+          <div onclick="switchView('claims'); window.scrollTo({top:0, behavior:'smooth'})" class="cursor-pointer group bg-gradient-to-br from-white/10 to-white/5 dark:from-slate-900/80 dark:to-slate-900/40 backdrop-blur-xl border border-white/20 dark:border-slate-800 rounded-2xl p-4 sm:p-5 hover:border-cyan-500/50 hover:shadow-xl hover:shadow-cyan-500/10 hover:-translate-y-0.5 transition-all duration-200 select-none relative overflow-hidden" title="Click to view Claims Log">
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-200">Total Claims</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                  Verified
+                </span>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-300 text-sm shadow-sm group-hover:scale-110 transition-transform">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+            </div>
+            <div id="statClaims" class="text-3xl sm:text-4xl font-black text-white tracking-tight">0</div>
+            <div class="text-[11px] text-slate-300/80 mt-1.5 flex items-center justify-between">
+              <span class="flex items-center gap-1"><i class="fa-solid fa-fingerprint text-cyan-300 text-[10px]"></i> Verifications</span>
+              <span class="text-[10px] text-cyan-300 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">Claims Log <i class="fa-solid fa-arrow-right text-[8px]"></i></span>
+            </div>
+            <!-- Progress Mini-Bar -->
+            <div class="w-full bg-white/10 dark:bg-slate-800 rounded-full h-1 mt-2.5 overflow-hidden">
+              <div class="bg-gradient-to-r from-cyan-400 to-blue-500 h-1 rounded-full transition-all duration-500" style="width: 100%"></div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Body -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+
+    <!-- VIEW 1: BROWSE FEED -->
+    <div id="view-feed" class="space-y-6">
+
+      <!-- Search & Filters Toolbar -->
+      <div class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-4">
+        
+        <div class="flex flex-col lg:flex-row gap-3.5 items-stretch lg:items-center justify-between">
+          <!-- Live Search Field -->
+          <div class="relative flex-1 max-w-2xl">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input
+              type="text"
+              id="searchInput"
+              oninput="handleSearchInput()"
+              placeholder="Search by item name, ID (#LF-1001), location, or description..."
+              class="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 placeholder-slate-400 transition"
+            />
+            <button
+              id="clearSearchBtn"
+              onclick="clearSearch()"
+              title="Clear Search"
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Quick Type Filters -->
+          <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl overflow-x-auto shrink-0">
+            <button onclick="setTypeFilter('all')" id="tab-all" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition whitespace-nowrap">
+              All <span id="count-all" class="ml-1 opacity-75 text-[11px] font-normal"></span>
+            </button>
+            <button onclick="setTypeFilter('lost')" id="tab-lost" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition whitespace-nowrap flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span> Lost <span id="count-lost" class="opacity-75 text-[11px] font-normal"></span>
+            </button>
+            <button onclick="setTypeFilter('found')" id="tab-found" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition whitespace-nowrap flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Found <span id="count-found" class="opacity-75 text-[11px] font-normal"></span>
+            </button>
+            <button onclick="setTypeFilter('resolved')" id="tab-resolved" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition whitespace-nowrap flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span> Returned <span id="count-resolved" class="opacity-75 text-[11px] font-normal"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Selectors & Layout Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+          
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Category Filter -->
+            <div class="relative">
+              <select id="categoryFilter" onchange="applyFilters()" class="appearance-none bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-3 pr-8 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                <option value="all">📂 All Categories</option>
+                <option value="Electronics">💻 Electronics</option>
+                <option value="Wallets & Bags">🎒 Wallets & Bags</option>
+                <option value="ID & Documents">🪪 ID & Documents</option>
+                <option value="Keys">🔑 Keys</option>
+                <option value="Accessories">🕶️ Accessories</option>
+                <option value="Others">📦 Others</option>
+              </select>
+              <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none"></i>
+            </div>
+
+            <!-- Sort By -->
+            <div class="relative">
+              <select id="sortFilter" onchange="applyFilters()" class="appearance-none bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-3 pr-8 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                <option value="newest">🕒 Newest First</option>
+                <option value="urgent">🔥 Urgent First</option>
+                <option value="reward">🎁 Reward Available</option>
+              </select>
+              <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none"></i>
+            </div>
+
+            <!-- Clear All Filters Button -->
+            <button
+              id="resetFiltersBtn"
+              onclick="resetAllFilters()"
+              class="hidden text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline px-2 py-1"
+            >
+              <i class="fa-solid fa-rotate-left mr-1"></i> Reset Filters
+            </button>
+          </div>
+
+          <!-- View Layout Mode Switcher (Grid vs Compact List) -->
+          <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
+            <button
+              onclick="setLayoutMode('grid')"
+              id="layoutGridBtn"
+              title="Card Grid View"
+              class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm transition"
+            >
+              <i class="fa-solid fa-grip"></i>
+            </button>
+            <button
+              onclick="setLayoutMode('list')"
+              id="layoutListBtn"
+              title="Compact List View"
+              class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+            >
+              <i class="fa-solid fa-list-ul"></i>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Feed Items Grid Container -->
+      <div id="itemsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+      <!-- Compact Feed List Container -->
+      <div id="itemsListContainer" class="hidden space-y-3"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden text-center py-16 px-4 bg-white/80 dark:bg-slate-900/80 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 backdrop-blur-sm">
+        <div class="w-16 h-16 bg-indigo-50 dark:bg-indigo-950/60 rounded-2xl flex items-center justify-center mx-auto mb-4 text-indigo-500 text-2xl shadow-inner">
+          <i class="fa-solid fa-magnifying-glass-minus"></i>
+        </div>
+        <h3 class="text-lg font-extrabold text-slate-800 dark:text-white">No Matching Items Found</h3>
+        <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1 mb-6 max-w-md mx-auto">
+          We couldn't find any reports matching your current search and filter criteria. Try resetting your filters or post a new report.
+        </p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">
+            Clear Filters
+          </button>
+          <button onclick="openReportModal('lost')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md shadow-indigo-600/20 transition">
+            + Report New Item
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- VIEW 2: VERIFICATION & CLAIMS -->
+    <div id="view-claims" class="hidden space-y-6">
+      <div class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5 mb-6">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">Ownership Claims & Verification Log</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Review submitted proof-of-ownership requests, verify leads, and resolve claimed cases.</p>
+          </div>
+          <span class="inline-flex items-center gap-2 text-xs font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 px-3.5 py-2 rounded-xl border border-indigo-100 dark:border-indigo-900/60 shrink-0">
+            <i class="fa-solid fa-shield-check text-emerald-500"></i> Anti-Fraud Matching Active
+          </span>
+        </div>
+        <div id="claimsListContainer" class="space-y-4"></div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: ADMIN PORTAL & MODERATION -->
+    <div id="view-admin" class="hidden space-y-6">
+      <div class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm">
+        
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">System Administration & Moderation</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Manage database records, inspect claim histories, and export reports.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportDataCSV()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-csv text-emerald-500"></i> Export CSV
+            </button>
+            <button onclick="exportDataJSON()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-download text-indigo-500"></i> JSON Backup
+            </button>
+            <button onclick="confirmResetDemoData()" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold hover:bg-rose-100 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-rotate-left"></i> Restore Sample Data
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin Table Search Filter -->
+        <div class="mb-4">
+          <input
+            type="text"
+            id="adminSearchInput"
+            oninput="renderAdminTable()"
+            placeholder="Filter admin items by keyword, ID, title, or reporter..."
+            class="w-full sm:w-80 px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-3 px-4">Item ID</th>
+                <th class="py-3 px-4">Item Details</th>
+                <th class="py-3 px-4">Type</th>
+                <th class="py-3 px-4">Category</th>
+                <th class="py-3 px-4">Reporter</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- MODAL 1: SUBMIT LOST / FOUND REPORT -->
+  <div id="reportModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto modal-content-animated">
+      
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h2 id="reportModalTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">Submit Lost or Found Report</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Provide accurate details to help reunite this item with its rightful owner.</p>
+        </div>
+        <button onclick="closeReportModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-xl transition">&times;</button>
+      </div>
+
+      <form id="reportForm" onsubmit="handleReportSubmit(event)" class="space-y-4 mt-5">
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Listing Type *</label>
+            <select id="itemType" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="lost">🔴 Lost Item — I'm looking for this</option>
+              <option value="found">🟢 Found Item — I found this</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Category *</label>
+            <select id="itemCategory" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Electronics">💻 Electronics</option>
+              <option value="Wallets & Bags">🎒 Wallets & Bags</option>
+              <option value="ID & Documents">🪪 ID & Documents</option>
+              <option value="Keys">🔑 Keys</option>
+              <option value="Accessories">🕶️ Accessories</option>
+              <option value="Others">📦 Others</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Item Title *</label>
+          <input type="text" id="itemTitle" required placeholder="e.g., Black Leather Bifold Wallet, Apple AirPods Pro, University ID Card" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Location *</label>
+            <input type="text" id="itemLocation" required placeholder="e.g., Main Library 2nd Floor, Science Hall 304, Parking B" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Date *</label>
+            <input type="date" id="itemDate" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Detailed Description *</label>
+          <textarea id="itemDesc" rows="3" required placeholder="Specify color, brand, unique markings, model, case, or pickup instructions..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Your Full Name *</label>
+            <input type="text" id="itemReporter" required placeholder="Alex Morgan" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Contact Phone *</label>
+            <input type="text" id="itemPhone" required placeholder="+8801964581171" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Reward (Optional)</label>
+            <input type="text" id="itemReward" placeholder="e.g., $30 or Reward" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Image Upload with Live Visual Preview -->
+        <div class="pt-1">
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Attach Photo (Optional)</label>
+          <div class="flex items-center gap-4">
+            <input
+              type="file"
+              id="itemImageFile"
+              accept="image/*"
+              onchange="handleImagePreview(event)"
+              class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 dark:file:bg-indigo-950 file:text-indigo-600 dark:file:text-indigo-400 hover:file:bg-indigo-100 dark:hover:file:bg-indigo-900 cursor-pointer"
+            />
+            <!-- Thumbnail Preview Area -->
+            <div id="imagePreviewContainer" class="hidden relative shrink-0">
+              <img id="imagePreviewImg" class="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-sm" alt="Preview" />
+              <button
+                type="button"
+                onclick="removeImagePreview()"
+                class="absolute -top-1.5 -right-1.5 w-4 h-4 bg-rose-600 text-white rounded-full flex items-center justify-center text-[10px]"
+                title="Remove image"
+              >&times;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="itemUrgent" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-700" />
+          <label for="itemUrgent" class="text-xs font-bold text-rose-600 dark:text-rose-400 cursor-pointer">
+            <i class="fa-solid fa-fire mr-1"></i> Mark as High Priority / Urgent Case
+          </label>
+        </div>
+
+        <div class="pt-4 flex justify-end gap-2.5 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="closeReportModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/25 btn-press transition">
+            Publish Report
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ITEM DETAILS VIEW (NEW & HIGHLY AESTHETIC) -->
+  <div id="detailsModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl max-h-[92vh] flex flex-col modal-content-animated">
+      
+      <!-- Modal Header Banner -->
+      <div class="relative h-56 sm:h-64 bg-slate-100 dark:bg-slate-800 shrink-0">
+        <img id="detailModalImage" class="w-full h-full object-cover" alt="Item preview" />
+        <div id="detailModalImageFallback" class="hidden w-full h-full flex flex-col items-center justify-center text-slate-400 bg-slate-100 dark:bg-slate-800">
+          <i class="fa-solid fa-camera text-4xl mb-2"></i>
+          <span class="text-xs font-medium">No photo attached</span>
+        </div>
+        
+        <button onclick="closeDetailsModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white flex items-center justify-center text-lg backdrop-blur-sm transition">
+          &times;
+        </button>
+
+        <div class="absolute top-3 left-3 flex flex-wrap gap-2">
+          <span id="detailModalTypeBadge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider text-white shadow-sm"></span>
+          <span id="detailModalCategoryBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-900/80 text-white backdrop-blur-md"></span>
+          <span id="detailModalUrgentBadge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950 shadow-sm">
+            <i class="fa-solid fa-fire mr-1"></i>Urgent
+          </span>
+        </div>
+
+        <div class="absolute bottom-3 right-3">
+          <span id="detailModalId" class="bg-slate-900/80 text-white text-xs font-mono font-bold px-2.5 py-1 rounded-lg backdrop-blur-md"></span>
+        </div>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div class="p-6 overflow-y-auto space-y-5 flex-1">
+        
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div>
+            <h3 id="detailModalTitle" class="text-xl font-extrabold text-slate-900 dark:text-white leading-snug"></h3>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400 mt-2">
+              <span><i class="fa-solid fa-location-dot text-indigo-500 mr-1.5"></i><span id="detailModalLocation"></span></span>
+              <span><i class="fa-regular fa-calendar text-indigo-500 mr-1.5"></i><span id="detailModalDate"></span></span>
+            </div>
+          </div>
+          <div id="detailModalRewardContainer"></div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Description</h4>
+          <p id="detailModalDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-100 dark:border-slate-800 whitespace-pre-line"></p>
+        </div>
+
+        <!-- Reporter Contact Box -->
+        <div class="bg-indigo-50/70 dark:bg-indigo-950/40 p-4 rounded-xl border border-indigo-100 dark:border-indigo-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Reported By</div>
+            <div id="detailModalReporterName" class="text-sm font-bold text-slate-900 dark:text-white mt-0.5"></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="detailModalCallBtn" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-phone text-emerald-500"></i>
+              <span id="detailModalPhoneText"></span>
+            </button>
+            <button id="detailModalCopyBtn" class="p-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs" title="Copy Phone Number">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Footer inside Modal -->
+        <div class="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2">
+            <button id="detailModalShareBtn" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-share-nodes"></i> Share
+            </button>
+            <button id="detailModalToggleResolvedBtn" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-check-double text-emerald-500"></i>
+              <span id="detailModalToggleResolvedText">Toggle Status</span>
+            </button>
+          </div>
+
+          <button id="detailModalClaimBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/20 btn-press transition flex items-center gap-2">
+            <i class="fa-solid fa-hand-holding-heart"></i>
+            <span id="detailModalClaimBtnText">Submit Ownership Claim</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL 3: OWNERSHIP CLAIM / MATCH SUBMISSION -->
+  <div id="claimModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl modal-content-animated">
+      
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Submit Ownership Proof / Match</h3>
+          <p id="claimModalItemTitle" class="text-xs text-indigo-600 dark:text-indigo-400 font-bold mt-0.5 truncate max-w-xs"></p>
+        </div>
+        <button onclick="closeClaimModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-xl transition">&times;</button>
+      </div>
+
+      <form id="claimForm" onsubmit="handleClaimSubmit(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="claimItemId" />
+        
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Your Full Name *</label>
+          <input type="text" id="claimantName" required placeholder="Enter your full name" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Contact Phone Number *</label>
+          <input type="text" id="claimantPhone" required placeholder="+8801964581171" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Proof of Ownership / Verification Details *</label>
+          <textarea id="claimProof" rows="3" required placeholder="Describe distinguishing marks, serial number, lock-screen wallpaper, or internal contents..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">This helps the finder or administrator confirm authentic ownership before return.</p>
+        </div>
+
+        <div class="pt-3 flex justify-end gap-2.5 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="closeClaimModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 btn-press transition">
+            Submit Claim
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: CONFIRM DELETE DIALOG -->
+  <div id="confirmDeleteModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl modal-content-animated text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4 text-xl">
+        <i class="fa-solid fa-trash"></i>
+      </div>
+      <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Delete Item Listing?</h3>
+      <p id="deleteItemPromptText" class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">Are you sure you want to delete this listing? This action cannot be undone.</p>
+      <div class="flex justify-center gap-3">
+        <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirmDeleteBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20 transition">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: AUTHENTICATION (LOGIN & REGISTRATION) -->
+  <div id="authModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl modal-content-animated">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white text-sm shadow-md shadow-indigo-500/20">
+            <i class="fa-solid fa-user-shield"></i>
+          </div>
+          <div>
+            <h3 id="authModalHeading" class="text-base font-extrabold text-slate-900 dark:text-white">Account Access</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Join the smart community recovery portal</p>
+          </div>
+        </div>
+        <button onclick="closeAuthModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-xl transition">&times;</button>
+      </div>
+
+      <!-- Auth Mode Tabs (Sign In vs Register) -->
+      <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mt-4 mb-4">
+        <button type="button" onclick="setAuthTab('login')" id="authTabLogin" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm transition">
+          Sign In
+        </button>
+        <button type="button" onclick="setAuthTab('register')" id="authTabRegister" class="flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+          Register Account
+        </button>
+      </div>
+
+      <!-- TAB 1: SIGN IN FORM -->
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Email or Phone Number *</label>
+          <div class="relative">
+            <i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="loginIdentifier" required placeholder="user@campus.edu or +8801964581171" class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Password *</label>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="password" id="loginPassword" required placeholder="Enter password" class="w-full pl-9 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" onclick="togglePasswordVisibility('loginPassword', 'loginPassToggleIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs" title="Toggle visibility">
+              <i id="loginPassToggleIcon" class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/20 btn-press transition mt-2">
+          Sign In
+        </button>
+
+        <!-- Quick 1-Click Demo Account -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+          <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">Quick 1-Click Demo Account</span>
+          <button type="button" onclick="quickDemoLogin('user')" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-user text-indigo-500"></i> Fast Sign-In as Demo User
+          </button>
+        </div>
+      </form>
+
+      <!-- TAB 2: REGISTRATION FORM -->
+      <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="space-y-3 hidden">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Full Name *</label>
+          <div class="relative">
+            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="regName" required placeholder="e.g. Tanvir Ahmed" class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Email Address *</label>
+          <div class="relative">
+            <i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="email" id="regEmail" required placeholder="name@example.com" class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Phone Number (Bangladeshi) *</label>
+          <div class="relative">
+            <i class="fa-solid fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="regPhone" required placeholder="+8801964581171" class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Password (min 6 characters) *</label>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="password" id="regPassword" required placeholder="Choose a password" minlength="6" class="w-full pl-9 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" onclick="togglePasswordVisibility('regPassword', 'regPassToggleIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs" title="Toggle visibility">
+              <i id="regPassToggleIcon" class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Confirm Password *</label>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="password" id="regConfirmPassword" required placeholder="Confirm password" minlength="6" class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <button type="submit" id="regSubmitBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 btn-press transition mt-2">
+          Create Account
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- Info / Policy / Developer Modal -->
+  <div id="infoModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl relative modal-content-animated max-h-[90vh] overflow-y-auto">
+      <button onclick="closeInfoModal()" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center transition">
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+      <div id="infoModalContent">
+        <!-- Injected dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Premium Modern Footer (Styled with Developer Info) -->
+  <footer class="bg-[#090d16] text-slate-300 border-t border-slate-800/80 pt-16 pb-12 mt-20 relative overflow-hidden">
+    <!-- Top accent glow gradient -->
+    <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8 pb-12">
+        
+        <!-- Brand & Social Column (2 Cols) -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="flex items-center gap-2.5 cursor-pointer select-none" onclick="switchView('feed'); window.scrollTo({top:0, behavior:'smooth'})">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+              <i class="fa-solid fa-compass text-sm"></i>
+            </div>
+            <div class="flex items-baseline gap-1">
+              <span class="text-2xl font-black tracking-tight text-white">Find<span class="text-indigo-400">It</span></span>
+              <span class="text-xs font-extrabold px-1.5 py-0.5 rounded-md bg-gradient-to-r from-amber-400 to-rose-400 text-slate-950 font-mono uppercase tracking-wider">Hub</span>
+            </div>
+          </div>
+          
+          <p class="text-slate-400 text-xs sm:text-sm leading-relaxed max-w-sm">
+            A no-compromise, community-first platform empowering campus and urban communities to report, track, and recover lost belongings with speed, verified trust, and complete transparency.
+          </p>
+
+          <!-- Social Media Icons (Sleek Squircle Buttons matching design) -->
+          <div class="pt-3 flex items-center gap-3">
+            <!-- Facebook -->
+            <a href="https://www.facebook.com/asif.hasan.arpon.2024" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-2xl bg-[#141c2e] hover:bg-[#1877f2] text-slate-300 hover:text-white flex items-center justify-center border border-slate-700/60 transition-all duration-200 shadow-md hover:scale-105 group" title="Facebook - MD. Asif Hasan Arpon">
+              <i class="fa-brands fa-facebook-f text-sm group-hover:scale-110 transition-transform"></i>
+            </a>
+            <!-- Instagram -->
+            <a href="https://www.instagram.com/_404vibes_faa/" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-2xl bg-[#141c2e] hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-500 hover:to-purple-600 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700/60 transition-all duration-200 shadow-md hover:scale-105 group" title="Instagram - @_404vibes_faa">
+              <i class="fa-brands fa-instagram text-sm group-hover:scale-110 transition-transform"></i>
+            </a>
+            <!-- LinkedIn -->
+            <a href="https://www.linkedin.com/in/asif-hasan-arpon-91002a306/" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-2xl bg-[#141c2e] hover:bg-[#0a66c2] text-slate-300 hover:text-white flex items-center justify-center border border-slate-700/60 transition-all duration-200 shadow-md hover:scale-105 group" title="LinkedIn - MD. Asif Hasan Arpon">
+              <i class="fa-brands fa-linkedin-in text-sm group-hover:scale-110 transition-transform"></i>
+            </a>
+            <!-- X / Twitter -->
+            <a href="https://x.com" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-2xl bg-[#141c2e] hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700/60 transition-all duration-200 shadow-md hover:scale-105 group" title="X (Twitter)">
+              <i class="fa-brands fa-x-twitter text-sm group-hover:scale-110 transition-transform"></i>
+            </a>
+            <!-- WhatsApp -->
+            <a href="https://wa.me/8801618971934" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-2xl bg-[#141c2e] hover:bg-[#25d366] text-slate-300 hover:text-white flex items-center justify-center border border-slate-700/60 transition-all duration-200 shadow-md hover:scale-105 group" title="WhatsApp - 01618971934">
+              <i class="fa-brands fa-whatsapp text-sm group-hover:scale-110 transition-transform"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Column 2: Portal Services -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-widest text-white">Portal Services</h4>
+          <ul class="space-y-2 text-xs">
+            <li>
+              <a href="javascript:void(0)" onclick="switchView('feed'); window.scrollTo({top:0, behavior:'smooth'})" class="text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-angle-right text-[10px] text-indigo-400"></i> Browse Community Feed
+              </a>
+            </li>
+            <li>
+              <a href="javascript:void(0)" onclick="openReportModal('lost')" class="text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-angle-right text-[10px] text-indigo-400"></i> Report Lost Valuables
+              </a>
+            </li>
+            <li>
+              <a href="javascript:void(0)" onclick="openReportModal('found')" class="text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-angle-right text-[10px] text-indigo-400"></i> Report Found Belongings
+              </a>
+            </li>
+            <li>
+              <a href="javascript:void(0)" onclick="switchView('claims'); window.scrollTo({top:0, behavior:'smooth'})" class="text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-angle-right text-[10px] text-indigo-400"></i> Claims & Ownership Log
+              </a>
+            </li>
+            <li>
+              <a href="javascript:void(0)" onclick="switchView('admin'); window.scrollTo({top:0, behavior:'smooth'})" class="text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-angle-right text-[10px] text-indigo-400"></i> Administration Portal
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Column 3: Trust & Company -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-widest text-white">Trust & Policy</h4>
+          <ul class="space-y-2 text-xs">
+            <li>
+              <a href="javascript:void(0)" onclick="openInfoModal('how-it-works')" class="text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-angle-right text-[10px] text-indigo-400"></i> How It Works
+              </a>
+            </li>
+            <li>
+              <a href="javascript:void(0)" onclick="openInfoModal('verification')" class="text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-angle-right text-[10px] text-indigo-400"></i> Ownership Verification
+              </a>
+            </li>
+            <li>
+              <a href="javascript:void(0)" onclick="openInfoModal('privacy')" class="text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-angle-right text-[10px] text-indigo-400"></i> Privacy Policy
+              </a>
+            </li>
+            <li>
+              <a href="javascript:void(0)" onclick="openInfoModal('terms')" class="text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-angle-right text-[10px] text-indigo-400"></i> Terms of Usage
+              </a>
+            </li>
+            <li>
+              <a href="javascript:void(0)" onclick="openInfoModal('security')" class="text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-angle-right text-[10px] text-indigo-400"></i> Anti-Fraud Shield
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Column 4: Office & Developer Contact (Exact user info) -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-widest text-white">Office & Developer</h4>
+          
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+            <div>
+              <div class="text-white font-extrabold text-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-user-check text-indigo-400 text-xs"></i>
+                <span>MD. Asif Hasan Arpon</span>
+              </div>
+              <div class="text-[11px] text-indigo-400 font-semibold">Lead Developer & Project Lead</div>
+            </div>
+
+            <div class="pt-1 space-y-2 text-xs">
+              <!-- Phone -->
+              <a href="tel:+8801518971934" class="flex items-center gap-2 text-slate-300 hover:text-indigo-300 transition group font-mono">
+                <span class="w-6 h-6 rounded-lg bg-indigo-950/80 border border-indigo-800/60 flex items-center justify-center text-indigo-400 text-[11px] group-hover:scale-110 transition-transform">
+                  <i class="fa-solid fa-phone"></i>
+                </span>
+                <span>+8801518971934</span>
+              </a>
+
+              <!-- WhatsApp -->
+              <a href="https://wa.me/8801618971934" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 text-slate-300 hover:text-emerald-400 transition group font-mono">
+                <span class="w-6 h-6 rounded-lg bg-emerald-950/80 border border-emerald-800/60 flex items-center justify-center text-emerald-400 text-[11px] group-hover:scale-110 transition-transform">
+                  <i class="fa-brands fa-whatsapp"></i>
+                </span>
+                <span>01618971934</span>
+              </a>
+
+              <!-- Email -->
+              <a href="mailto:asifhasanarpon21@gmail.com" class="flex items-center gap-2 text-slate-300 hover:text-indigo-300 transition group">
+                <span class="w-6 h-6 rounded-lg bg-indigo-950/80 border border-indigo-800/60 flex items-center justify-center text-indigo-400 text-[11px] group-hover:scale-110 transition-transform">
+                  <i class="fa-solid fa-envelope"></i>
+                </span>
+                <span class="truncate max-w-[190px]">asifhasanarpon21@gmail.com</span>
+              </a>
+
+              <!-- Address -->
+              <div class="flex items-start gap-2 text-slate-400 text-[11px] leading-relaxed pt-0.5">
+                <span class="w-6 h-6 rounded-lg bg-indigo-950/80 border border-indigo-800/60 flex items-center justify-center text-indigo-400 text-[11px] shrink-0 mt-0.5">
+                  <i class="fa-solid fa-location-dot"></i>
+                </span>
+                <span>Dhaka, Bangladesh<br><span class="text-slate-500">Student & Campus Helpdesk</span></span>
+              </div>
+            </div>
+
+            <!-- Active badge -->
+            <div class="pt-1">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Available for Support
+              </span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom Copyright & Legal Links -->
+      <div class="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div>
+          © 2026 FindIt Hub. Designed & Developed by <span class="text-slate-300 font-semibold">MD. Asif Hasan Arpon</span>. All rights reserved.
+        </div>
+        <div class="flex items-center gap-4 text-xs text-slate-400">
+          <a href="javascript:void(0)" onclick="openInfoModal('privacy')" class="hover:text-white transition">Privacy Policy</a>
+          <span class="text-slate-700">•</span>
+          <a href="javascript:void(0)" onclick="openInfoModal('terms')" class="hover:text-white transition">Terms of Usage</a>
+          <span class="text-slate-700">•</span>
+          <a href="javascript:void(0)" onclick="openInfoModal('developer')" class="hover:text-white transition">Contact Developer</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
